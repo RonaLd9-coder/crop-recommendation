@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Configure DVC gdrive credentials
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+        run: |
+          dvc remote modify --local gdrive_storage gdrive_client_id "$GDRIVE_CLIENT_ID"
+          dvc remote modify --local gdrive_storage gdrive_client_secret "$GDRIVE_CLIENT_SECRET"
+          mkdir -p ~/.cache/pydrive2fs/"$GDRIVE_CLIENT_ID"
+          echo "$GDRIVE_CREDENTIALS_DATA" > ~/.cache/pydrive2fs/"$GDRIVE_CLIENT_ID"/default.json
+
+      - name: Pull data and model via DVC
+        run: dvc pull
+
+      - name: Run tests
+        run: pytest tests/ -v
