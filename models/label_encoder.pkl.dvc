@@ -1,0 +1,5 @@
+outs:
+- md5: 3b30bb304ae2d322196b73c5dac9d302
+  size: 696
+  hash: md5
+  path: label_encoder.pkl
