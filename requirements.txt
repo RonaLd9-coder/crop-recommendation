@@ -8,4 +8,5 @@ uvicorn
 pydantic
 pytest
 httpx
-pyopenssl>=23.2.0
+pyopenssl==24.2.1
+cryptography==42.0.5
