@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
-from api.schemas import CropInput, CropOutput
-from src.predict import predict_crop
+from fastapi.responses import FileResponse
+from api.schemas import CropInput, CropOutput, CropScore
+from src.predict import predict_top_crops
 
 app = FastAPI(
     title="Crop Recommendation API",
@@ -8,9 +9,9 @@ app = FastAPI(
     version="1.0.0"
 )
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
-    return {"message": "Crop Recommendation API is running"}
+    return FileResponse("frontend/index.html")
 
 @app.get("/health")
 def health():
@@ -19,7 +20,12 @@ def health():
 @app.post("/predict", response_model=CropOutput)
 def predict(input_data: CropInput):
     try:
-        crop, confidence = predict_crop(input_data.model_dump())
-        return CropOutput(recommended_crop=crop, confidence=confidence)
+        top = predict_top_crops(input_data.model_dump(), top_k=5)
+        best_crop, best_probability = top[0]
+        return CropOutput(
+            recommended_crop=best_crop,
+            confidence=best_probability,
+            top_predictions=[CropScore(crop=c, probability=p) for c, p in top],
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

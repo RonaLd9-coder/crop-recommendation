@@ -9,6 +9,11 @@ class CropInput(BaseModel):
     ph: float = Field(..., ge=0, le=14, description="pH du sol")
     rainfall: float = Field(..., ge=0, le=500, description="Précipitations en mm")
 
+class CropScore(BaseModel):
+    crop: str
+    probability: float
+
 class CropOutput(BaseModel):
     recommended_crop: str
     confidence: float
+    top_predictions: list[CropScore]

@@ -6,10 +6,12 @@ _label_encoder = joblib.load("models/label_encoder.pkl")
 
 FEATURES_ORDER = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
 
-def predict_crop(features: dict) -> tuple[str, float]:
+def predict_top_crops(features: dict, top_k: int = 5) -> list[tuple[str, float]]:
     X = pd.DataFrame([features], columns=FEATURES_ORDER)
     probabilities = _model.predict_proba(X)[0]
-    predicted_index = probabilities.argmax()
-    crop_name = _label_encoder.inverse_transform([predicted_index])[0]
-    confidence = float(probabilities[predicted_index])
-    return crop_name, confidence
+
+    # Indices triés par probabilité décroissante, on garde les k premiers
+    top_indices = probabilities.argsort()[::-1][:top_k]
+    crop_names = _label_encoder.inverse_transform(top_indices)
+
+    return [(crop, float(probabilities[i])) for crop, i in zip(crop_names, top_indices)]

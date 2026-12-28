@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY api/ ./api/
 COPY src/ ./src/
 COPY models/ ./models/
+COPY frontend/ ./frontend/
 
 # Port exposé (Hugging Face Spaces attend le port 7860 par défaut)
 EXPOSE 7860
