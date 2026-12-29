@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,3 +38,50 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -v
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/ronald9-coder/crop-recommendation
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Configure DVC service account
+        env:
+          GDRIVE_SA_CREDENTIALS: ${{ secrets.GDRIVE_SA_CREDENTIALS }}
+        run: |
+          echo "$GDRIVE_SA_CREDENTIALS" > /tmp/gdrive-sa.json
+          dvc remote modify --local gdrive_storage gdrive_use_service_account true
+          dvc remote modify --local gdrive_storage gdrive_service_account_json_file_path /tmp/gdrive-sa.json
+
+      - name: Pull data and model via DVC
+        run: dvc pull
+
+      - name: Build image
+        run: docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+
+      - name: Smoke test image
+        run: |
+          docker run -d --name smoke -p 7860:7860 $IMAGE:latest
+          curl -f --retry 15 --retry-delay 3 --retry-all-errors http://localhost:7860/health || (docker logs smoke && exit 1)
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Push image
+        run: docker push --all-tags $IMAGE
