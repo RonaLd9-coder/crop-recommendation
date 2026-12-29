@@ -3,6 +3,8 @@ from fastapi.responses import FileResponse
 from api.schemas import CropInput, CropOutput, CropScore
 from src.predict import predict_top_crops
 
+# Point d'entrée de l'API de recommandation de cultures
+
 app = FastAPI(
     title="Crop Recommendation API",
     description="Recommande la culture la plus adaptée selon les caractéristiques du sol et du climat",
